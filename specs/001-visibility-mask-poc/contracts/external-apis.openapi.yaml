@@ -1,0 +1,116 @@
+openapi: 3.1.0
+info:
+  title: AIGovernDataPrivacy External APIs
+  version: 0.1.0
+  description: 外部治理接口契约，覆盖 QueryVisibility 与 Mask。
+servers:
+  - url: https://{host}
+    variables:
+      host:
+        default: example.azurewebsites.net
+  - url: http://127.0.0.1:8000
+paths:
+  /api/external/query-visibility:
+    post:
+      summary: QueryVisibility
+      description: 根据 QualifiedName 与 UserPrincipalName 返回最终 visibility，失败时显式返回 failureCode / failureMessage。
+      operationId: queryVisibility
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryVisibilityRequest'
+      responses:
+        '200':
+          description: 成功返回 visibility
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryVisibilitySuccess'
+        '400':
+          description: 请求格式错误或业务输入非法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+        '500':
+          description: Purview、Entra、数据库或日志写入失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+  /api/external/mask:
+    post:
+      summary: Mask
+      description: 将 MaskInput 转换为等长星号字符串，并写入 mask log。
+      operationId: maskValue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaskRequest'
+      responses:
+        '200':
+          description: 成功返回 MaskOutput
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaskSuccess'
+        '400':
+          description: 请求格式错误或业务输入非法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+        '500':
+          description: 掩码或日志写入失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+components:
+  schemas:
+    QueryVisibilityRequest:
+      type: object
+      required: [QualifiedName, UserPrincipalName]
+      properties:
+        QualifiedName:
+          type: string
+        UserPrincipalName:
+          type: string
+    QueryVisibilitySuccess:
+      type: object
+      required: [visibility]
+      properties:
+        visibility:
+          type: string
+    MaskRequest:
+      type: object
+      required: [MaskInput, QualifiedName]
+      properties:
+        MaskInput:
+          type: string
+        QualifiedName:
+          type: string
+    MaskSuccess:
+      type: object
+      required: [MaskOutput]
+      properties:
+        MaskOutput:
+          type: string
+    FailureResponse:
+      type: object
+      required: [failureCode, failureMessage]
+      properties:
+        failureCode:
+          type: string
+          examples:
+            - PURVIEW_LOOKUP_FAILED
+            - CLASSIFICATION_NOT_FOUND
+            - ENTRA_GROUP_LOOKUP_FAILED
+            - VISIBILITY_POLICY_NOT_FOUND
+            - MASK_FAILED
+        failureMessage:
+          type: string
