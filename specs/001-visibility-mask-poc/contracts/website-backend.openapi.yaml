@@ -1,0 +1,249 @@
+openapi: 3.1.0
+info:
+  title: AIGovernDataPrivacy Website Backend APIs
+  version: 0.1.0
+  description: 网站自有后端接口契约，仅供网站页面调用，不得在运行时调用 external APIs。
+servers:
+  - url: https://{host}
+    variables:
+      host:
+        default: example.azurewebsites.net
+  - url: http://127.0.0.1:8000
+paths:
+  /auth/login:
+    get:
+      summary: 发起 Entra ID 登录
+      operationId: startLogin
+      responses:
+        '302':
+          description: 跳转到 Entra ID
+  /auth/callback:
+    get:
+      summary: 处理 OIDC 回调并建立 session cookie
+      operationId: handleOidcCallback
+      responses:
+        '302':
+          description: 登录成功后跳转回网站首页
+        '401':
+          description: 登录失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+  /api/web/session:
+    get:
+      summary: 获取当前登录会话
+      operationId: getSession
+      responses:
+        '200':
+          description: 当前会话
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebsiteSession'
+        '401':
+          description: 未登录或会话无效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+  /api/web/bootstrap:
+    get:
+      summary: 获取网站首页初始化数据
+      operationId: getBootstrapData
+      responses:
+        '200':
+          description: 分类、组、可见性值、联合策略表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebsiteBootstrapPayload'
+        '401':
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+        '500':
+          description: 数据加载失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+  /api/web/policy/current:
+    get:
+      summary: 根据 classification 与 entraGroupName 查询当前映射 visibilityCode
+      operationId: getCurrentPolicyValue
+      parameters:
+        - in: query
+          name: classification
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: entraGroupName
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 当前映射值
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentPolicyResponse'
+        '400':
+          description: 当前值缺失、无效或不唯一
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+        '401':
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+  /api/web/policy:
+    put:
+      summary: 更新策略映射
+      description: 通过分类文本、组名文本、visibility 文本解析 ID，并且仅允许更新唯一命中的 visibility_policy 行。
+      operationId: updatePolicy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyUpdateCommand'
+      responses:
+        '200':
+          description: 更新成功并返回刷新后的联合策略表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyUpdateResult'
+        '400':
+          description: 输入非法、目标策略不存在/不唯一、visibility 不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+        '401':
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+        '500':
+          description: 更新失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FailureResponse'
+components:
+  schemas:
+    WebsiteSession:
+      type: object
+      required: [userPrincipalName, authSource]
+      properties:
+        userPrincipalName:
+          type: string
+        displayName:
+          type: string
+        authSource:
+          type: string
+          enum: [entra, mock]
+    Classification:
+      type: object
+      required: [id, classification]
+      properties:
+        id:
+          type: string
+        classification:
+          type: string
+    EntraGroupName:
+      type: object
+      required: [id, entraGroupName]
+      properties:
+        id:
+          type: string
+        entraGroupName:
+          type: string
+    VisibilityCode:
+      type: object
+      required: [id, visibilityCode]
+      properties:
+        id:
+          type: string
+        visibilityCode:
+          type: string
+    VisibilityPolicyView:
+      type: object
+      required: [classification, entraGroupName, visibilityCode]
+      properties:
+        classification:
+          type: string
+        entraGroupName:
+          type: string
+        visibilityCode:
+          type: string
+    WebsiteBootstrapPayload:
+      type: object
+      required: [classifications, entraGroupNames, visibilityCodes, policyRows, currentUser]
+      properties:
+        classifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Classification'
+        entraGroupNames:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntraGroupName'
+        visibilityCodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/VisibilityCode'
+        policyRows:
+          type: array
+          items:
+            $ref: '#/components/schemas/VisibilityPolicyView'
+        currentUser:
+          $ref: '#/components/schemas/WebsiteSession'
+    CurrentPolicyResponse:
+      type: object
+      required: [classification, entraGroupName, visibilityCode]
+      properties:
+        classification:
+          type: string
+        entraGroupName:
+          type: string
+        visibilityCode:
+          type: string
+    PolicyUpdateCommand:
+      type: object
+      required: [classification, entraGroupName, visibilityCode]
+      properties:
+        classification:
+          type: string
+        entraGroupName:
+          type: string
+        visibilityCode:
+          type: string
+    PolicyUpdateResult:
+      type: object
+      required: [message, policyRows]
+      properties:
+        message:
+          type: string
+        policyRows:
+          type: array
+          items:
+            $ref: '#/components/schemas/VisibilityPolicyView'
+    FailureResponse:
+      type: object
+      required: [failureCode, failureMessage]
+      properties:
+        failureCode:
+          type: string
+        failureMessage:
+          type: string

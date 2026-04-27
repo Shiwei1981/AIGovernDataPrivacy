@@ -1,0 +1,310 @@
+<!-- Website shell. -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AIGovern Data Privacy POC</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="/static/css/site.css?v=20260426-2" />
+  </head>
+  <body class="bg-light">
+    <main class="container py-4 page-shell">
+      <header class="hero-shell mb-4">
+        <div class="page-header d-flex justify-content-between align-items-start gap-4 flex-wrap mb-4">
+          <div class="hero-copy">
+            <span class="eyebrow">Enterprise governance workspace</span>
+            <h1 class="display-title mb-3">Data Visibility Governance Console</h1>
+            <p class="hero-description mb-0">
+              Review authenticated access context, inspect reference data from the database, and update
+              visibility mappings with clear status feedback and controlled change steps.
+            </p>
+            <div class="hero-meta mt-3">
+              <span class="meta-chip meta-chip-brand">Website own backend APIs only</span>
+              <span id="session-status" class="meta-chip meta-chip-muted">Session pending</span>
+            </div>
+          </div>
+          <div class="actions d-flex gap-2 flex-wrap">
+            <button
+              id="login-button"
+              type="button"
+              class="btn btn-outline-secondary"
+              title="Start a fresh sign-in flow to switch the current website account."
+            >
+              Switch Account
+            </button>
+            <button
+              id="logout-button"
+              type="button"
+              class="btn btn-primary"
+              title="Sign out and return to the website login gate."
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        <section id="global-banner" class="banner hidden" aria-live="polite"></section>
+
+        <div class="metric-grid" aria-label="High-priority governance metrics">
+          <article class="metric-card">
+            <span class="metric-label">Classifications</span>
+            <strong id="metric-classifications" class="metric-value">--</strong>
+            <span class="metric-note">Resolved classification values available for policy matching.</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Entra Groups</span>
+            <strong id="metric-groups" class="metric-value">--</strong>
+            <span class="metric-note">Reference Entra groups loaded into the website workspace.</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Visibility Codes</span>
+            <strong id="metric-visibility" class="metric-value">--</strong>
+            <span class="metric-note">Available policy outcomes that can be assigned or reviewed.</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Policy Rows</span>
+            <strong id="metric-policies" class="metric-value">--</strong>
+            <span class="metric-note">Current joined policy mappings returned by the backend APIs.</span>
+          </article>
+        </div>
+      </header>
+
+      <section id="session-panel" class="panel card shadow-sm mb-4">
+        <div class="card-body section-shell">
+          <div class="section-heading">
+            <div>
+              <h2 class="section-title h4 card-title mb-1">Current Session</h2>
+              <p class="section-subtitle mb-0">
+                Confirm which authenticated user is operating the workspace before reviewing or updating
+                governance policy.
+              </p>
+            </div>
+            <span class="section-badge">Authenticated context</span>
+          </div>
+          <div class="session-summary">
+            <p id="current-user" class="session-user card-text mb-1">Not signed in.</p>
+            <p id="session-note" class="helper-text mb-0">
+              Signed-in users can inspect reference data and submit a visibility policy change.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="bootstrap-panel" class="panel card shadow-sm mb-4">
+        <div class="card-body section-shell">
+          <div class="section-heading">
+            <div>
+              <h2 class="section-title h4 card-title mb-1">Bootstrap Data</h2>
+              <p class="section-subtitle mb-0">
+                These reference lists are loaded from the database and support policy lookup, review,
+                and update operations.
+              </p>
+            </div>
+            <span class="section-badge">Reference data</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-xl-4 col-md-6">
+              <article class="data-card h-100">
+                <div class="data-card-header">
+                  <div>
+                    <h3 class="h6 mb-1">Classifications</h3>
+                    <p class="helper-text mb-0">Database classification values available for mapping.</p>
+                  </div>
+                  <span id="badge-classifications" class="data-count">0</span>
+                </div>
+                <ul id="classification-list" class="list-group list-group-flush"></ul>
+              </article>
+            </div>
+            <div class="col-xl-4 col-md-6">
+              <article class="data-card h-100">
+                <div class="data-card-header">
+                  <div>
+                    <h3 class="h6 mb-1">Entra Groups</h3>
+                    <p class="helper-text mb-0">Current Entra group names available for policy match.</p>
+                  </div>
+                  <span id="badge-groups" class="data-count">0</span>
+                </div>
+                <ul id="group-list" class="list-group list-group-flush"></ul>
+              </article>
+            </div>
+            <div class="col-xl-4 col-md-12">
+              <article class="data-card h-100">
+                <div class="data-card-header">
+                  <div>
+                    <h3 class="h6 mb-1">Visibility Codes</h3>
+                    <p class="helper-text mb-0">Selectable outcome values returned by the joined policy.</p>
+                  </div>
+                  <span id="badge-visibility" class="data-count">0</span>
+                </div>
+                <ul id="visibility-list" class="list-group list-group-flush"></ul>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="policy-editor-panel" class="panel card shadow-sm mb-4">
+        <div class="card-body section-shell">
+          <div class="section-heading">
+            <div>
+              <h2 class="section-title h4 card-title mb-1">Policy Editor</h2>
+              <p class="section-subtitle mb-0">
+                Choose the exact classification and Entra group pair, review the current mapped
+                visibility code, then submit a controlled update when a change is required.
+              </p>
+            </div>
+            <span class="section-badge">Controlled update</span>
+          </div>
+          <div id="policy-banner" class="banner hidden" aria-live="polite"></div>
+          <div id="policy-current-summary" class="selection-summary" aria-live="polite">
+            Select a classification and an Entra group to load the current mapped visibility code.
+          </div>
+          <form id="policy-form" class="row g-3 align-items-end">
+            <label class="col-lg-4 col-md-6" title="Choose the exact classification value stored in the database.">
+              <span class="form-label d-block">Classification</span>
+              <span class="field-note">Select the database classification value to inspect.</span>
+              <select id="classification-select" class="form-select">
+                <option value="">Select classification</option>
+              </select>
+            </label>
+            <label class="col-lg-4 col-md-6" title="Choose the matching Entra group that should receive a policy outcome.">
+              <span class="form-label d-block">Entra Group</span>
+              <span class="field-note">Select the Entra group name used in policy matching.</span>
+              <select id="group-select" class="form-select">
+                <option value="">Select group</option>
+              </select>
+            </label>
+            <label class="col-lg-4 col-md-12" title="Review or change the current visibility code for the selected pair.">
+              <span class="form-label d-block">Visibility Code</span>
+              <span class="field-note">The current mapped value is loaded automatically after selection.</span>
+              <select id="visibility-select" class="form-select">
+                <option value="">Select visibility</option>
+              </select>
+            </label>
+            <div class="col-12 d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3">
+              <p id="policy-submit-hint" class="helper-text mb-0">
+                Change the current visibility code to enable submission.
+              </p>
+              <button
+                id="policy-submit"
+                type="submit"
+                class="btn btn-success cta-button"
+                disabled
+                title="Submit the selected visibility policy change."
+              >
+                Update Visibility Policy
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel card shadow-sm">
+        <div class="card-body section-shell">
+          <div class="section-heading">
+            <div>
+              <h2 class="section-title h4 card-title mb-1">Policy Rows</h2>
+              <p class="section-subtitle mb-0">
+                Review the current joined mapping results after every successful refresh or update.
+              </p>
+            </div>
+            <span id="badge-policies" class="section-badge">0 rows</span>
+          </div>
+          <div class="table-responsive policy-table-shell">
+            <table class="table table-hover table-bordered align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>
+                    <div class="table-heading">
+                      <span>Classification</span>
+                      <span class="sort-controls" aria-label="Sort Classification">
+                        <button
+                          type="button"
+                          class="sort-button"
+                          data-policy-sort-key="classification"
+                          data-policy-sort-direction="asc"
+                          aria-label="Sort Classification A to Z"
+                        >
+                          A-Z
+                        </button>
+                        <button
+                          type="button"
+                          class="sort-button"
+                          data-policy-sort-key="classification"
+                          data-policy-sort-direction="desc"
+                          aria-label="Sort Classification Z to A"
+                        >
+                          Z-A
+                        </button>
+                      </span>
+                    </div>
+                  </th>
+                  <th>
+                    <div class="table-heading">
+                      <span>Entra Group</span>
+                      <span class="sort-controls" aria-label="Sort Entra Group">
+                        <button
+                          type="button"
+                          class="sort-button"
+                          data-policy-sort-key="entraGroupName"
+                          data-policy-sort-direction="asc"
+                          aria-label="Sort Entra Group A to Z"
+                        >
+                          A-Z
+                        </button>
+                        <button
+                          type="button"
+                          class="sort-button"
+                          data-policy-sort-key="entraGroupName"
+                          data-policy-sort-direction="desc"
+                          aria-label="Sort Entra Group Z to A"
+                        >
+                          Z-A
+                        </button>
+                      </span>
+                    </div>
+                  </th>
+                  <th>
+                    <div class="table-heading">
+                      <span>Visibility Code</span>
+                      <span class="sort-controls" aria-label="Sort Visibility Code">
+                        <button
+                          type="button"
+                          class="sort-button"
+                          data-policy-sort-key="visibilityCode"
+                          data-policy-sort-direction="asc"
+                          aria-label="Sort Visibility Code A to Z"
+                        >
+                          A-Z
+                        </button>
+                        <button
+                          type="button"
+                          class="sort-button"
+                          data-policy-sort-key="visibilityCode"
+                          data-policy-sort-direction="desc"
+                          aria-label="Sort Visibility Code Z to A"
+                        >
+                          Z-A
+                        </button>
+                      </span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="policy-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/js/policy-editor.js"></script>
+    <script src="/static/js/app.js?v=20260426-3"></script>
+  </body>
+</html>
